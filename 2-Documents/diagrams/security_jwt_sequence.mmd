@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor Client as 🌐 Client (Postman / Frontend)
+    participant Filter as 🛡️ JwtAuthenticationFilter
+    participant Provider as 🔑 JwtTokenProvider
+    participant SecCtx as 🔒 SecurityContextHolder
+    participant EntryPoint as ⚠️ CustomAuthenticationEntryPoint (401)
+    participant AccessDenied as ⛔ CustomAccessDeniedHandler (403)
+    participant Controller as ⚙️ Spring REST Controller
+
+    Note over Client,Controller: KỊCH BẢN 1: GỌI API KHÔNG CÓ TOKEN HOẶC TOKEN HẾT HẠN (401)
+    Client->>Filter: GET /api/v1/orders (No Token / Expired JWT)
+    Filter->>Provider: validateToken(jwt) -> Ném JwtException / False
+    Filter->>SecCtx: Không set Authentication
+    Filter->>EntryPoint: commence(request, response, authException)
+    EntryPoint-->>Client: 401 Unauthorized JSON {"success": false, "statusCode": 401, "message": "Token không hợp lệ hoặc đã hết hạn!"}
+
+    Note over Client,Controller: KỊCH BẢN 2: CUSTOMER CỐ TÌNH TRUY CẬP API QUẢN TRỊ ADMIN (403)
+    Client->>Filter: GET /api/v1/admin/users (Bearer Token có ROLE_CUSTOMER)
+    Filter->>Provider: validateToken(jwt) -> Hợp lệ
+    Provider-->>Filter: Username="customer1", Authorities=["ROLE_CUSTOMER"]
+    Filter->>SecCtx: setAuthentication(UsernamePasswordAuthenticationToken)
+    Filter->>Controller: Chuyển tiếp Request tới Endpoint
+    Note over Controller: Spring Security kiểm tra hasRole('MANAGER') -> Thất bại!
+    Controller->>AccessDenied: handle(request, response, accessDeniedException)
+    AccessDenied-->>Client: 403 Forbidden JSON {"success": false, "statusCode": 403, "message": "Bạn không có quyền truy cập tài nguyên này!"}
+
+    Note over Client,Controller: KỊCH BẢN 3: MANAGER TRUY CẬP ĐÚNG QUYỀN (200 OK)
+    Client->>Filter: GET /api/v1/admin/users (Bearer Token có ROLE_MANAGER)
+    Filter->>Provider: validateToken(jwt) -> Hợp lệ (ROLE_MANAGER)
+    Filter->>SecCtx: setAuthentication(...)
+    Filter->>Controller: hasRole('MANAGER') -> HỢP LỆ
+    Controller-->>Client: 200 OK JSON {"success": true, "statusCode": 200, "data": [...]}

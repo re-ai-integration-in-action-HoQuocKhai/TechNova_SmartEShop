@@ -1,0 +1,57 @@
+flowchart LR
+    %% Actors
+    subgraph Actors ["Tác Nhân Hệ Thống (Actors)"]
+        Guest["👤 Khách Vãng Lai (Guest)"]
+        Customer["🛒 Khách Hàng (Customer)"]
+        Staff["📦 Nhân Viên Kho (Warehouse Staff)"]
+        Manager["👔 Quản Lý Cấp Cao (Manager)"]
+    end
+
+    %% TechNova Smart E-Shop System Boundary
+    subgraph Boundary ["Hệ Thống Backend TechNova Smart E-Shop"]
+        UC01(["UC01: Đăng ký tài khoản"])
+        UC02(["UC02: Đăng nhập & Nhận JWT Token"])
+        UC03(["UC03: Xem danh mục & Tìm kiếm sản phẩm"])
+        UC04(["UC04: Thêm vào giỏ & Đặt hàng (Checkout)"])
+        UC05(["UC05: Xem lịch sử & Chi tiết đơn hàng"])
+        UC06(["UC06: Hủy đơn hàng đang chờ"])
+        
+        UC07(["UC07: Quản lý sản phẩm (Thêm/Sửa/Xóa/Kho)"])
+        UC08(["UC08: Cảnh báo hàng sắp hết"])
+        
+        UC09(["UC09: Quản lý người dùng & Cấp quyền RBAC"])
+        UC10(["UC10: Xem báo cáo thống kê doanh thu"])
+        
+        %% Sub-operations
+        UC_CheckStock(["<<include>> Kiểm tra tồn kho & Trừ kho"])
+        UC_VerifyJWT(["<<include>> Xác thực JWT Token & Quyền"])
+    end
+
+    %% Connections
+    Guest --> UC01
+    Guest --> UC02
+    Guest --> UC03
+
+    Customer --> UC02
+    Customer --> UC03
+    Customer --> UC04
+    Customer --> UC05
+    Customer --> UC06
+
+    Staff --> UC02
+    Staff --> UC07
+    Staff --> UC08
+
+    Manager --> UC02
+    Manager --> UC07
+    Manager --> UC09
+    Manager --> UC10
+
+    %% Includes & Extends
+    UC04 -.->|include| UC_CheckStock
+    UC04 -.->|include| UC_VerifyJWT
+    UC05 -.->|include| UC_VerifyJWT
+    UC07 -.->|include| UC_VerifyJWT
+    UC09 -.->|include| UC_VerifyJWT
+    UC10 -.->|include| UC_VerifyJWT
+    UC06 -.->|extend| UC05

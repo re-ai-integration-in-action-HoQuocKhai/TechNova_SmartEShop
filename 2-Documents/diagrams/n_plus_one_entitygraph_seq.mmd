@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    actor Client as 🌐 Client
+    participant Service as 💼 OrderService
+    participant Repo as 🗄️ OrderRepository
+    participant DB as 🐬 MySQL Database
+
+    Note over Client,DB: THỰC THI CHUẨN VỚI @EntityGraph (1 SINGLE QUERY - 0 PHÁT SINH N+1)
+    Client->>Service: GET /api/v1/orders/1 (Lấy chi tiết đơn hàng)
+    Service->>Repo: findByIdWithDetails(1L)
+    Note over Repo: @EntityGraph(attributePaths = {"user", "orderItems", "orderItems.product"})
+    Repo->>DB: SELECT o.*, u.*, oi.*, p.* FROM orders o LEFT JOIN users u ON o.user_id = u.id LEFT JOIN order_items oi ON o.id = oi.order_id LEFT JOIN products p ON oi.product_id = p.id WHERE o.id = 1
+    DB-->>Repo: 1 Row Set (Chứa toàn bộ dữ liệu Orders, Users, Items, Products)
+    Repo-->>Service: Trả về Order Entity (Toàn bộ collections đã được eagerly initialized)
+    Service->>Service: Map sang OrderResponseDTO (Không kích hoạt Lazy queries phụ)
+    Service-->>Client: 200 OK (Latency cực thấp ~5ms)
+
+    Note over Client,DB: CẢNH BÁO NẾU KHÔNG DÙNG @EntityGraph (NGUY CƠ N+1 QUERIES BÙNG NỔ)
+    Note over Service,DB: Query 1: SELECT * FROM orders WHERE user_id = 12 (Trả về 100 Orders)<br/>Query 2..101: SELECT * FROM order_items WHERE order_id = ? (Phát sinh 100 queries)<br/>Query 102..300: SELECT * FROM products WHERE id = ? (Phát sinh thêm 200 queries)<br/>===> TỔNG CỘNG 301 QUERIES CHO 1 REQUEST => DATABASE SẬP DƯỚI TẢI CAO!

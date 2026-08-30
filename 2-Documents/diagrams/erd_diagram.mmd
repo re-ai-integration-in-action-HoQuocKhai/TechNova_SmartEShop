@@ -1,0 +1,64 @@
+erDiagram
+    USERS ||--o{ USER_ROLES : "has"
+    ROLES ||--o{ USER_ROLES : "assigned_to"
+    USERS ||--o{ ORDERS : "places"
+    ORDERS ||--|{ ORDER_ITEMS : "contains"
+    PRODUCTS ||--o{ ORDER_ITEMS : "ordered_in"
+
+    USERS {
+        BIGINT id PK "Khóa chính tự tăng"
+        VARCHAR(50) username UK "Tên đăng nhập (Unique, Index)"
+        VARCHAR(100) email UK "Email liên hệ (Unique, Index)"
+        VARCHAR(255) password "Mật khẩu mã hóa BCrypt"
+        VARCHAR(100) full_name "Họ và tên người dùng"
+        VARCHAR(20) phone "Số điện thoại"
+        VARCHAR(255) address "Địa chỉ giao hàng mặc định"
+        BOOLEAN active "Trạng thái hoạt động (1=Active, 0=Locked)"
+        DATETIME created_at "Thời điểm tạo tài khoản"
+        DATETIME updated_at "Thời điểm cập nhật gần nhất"
+    }
+
+    ROLES {
+        BIGINT id PK "Khóa chính tự tăng"
+        VARCHAR(50) name UK "Tên vai trò: ROLE_CUSTOMER, ROLE_STAFF, ROLE_MANAGER"
+        VARCHAR(255) description "Mô tả trách nhiệm của vai trò"
+    }
+
+    USER_ROLES {
+        BIGINT user_id PK,FK "Mã người dùng (users.id)"
+        BIGINT role_id PK,FK "Mã vai trò (roles.id)"
+    }
+
+    PRODUCTS {
+        BIGINT id PK "Khóa chính tự tăng"
+        VARCHAR(150) name "Tên thiết bị điện tử (Index)"
+        TEXT description "Mô tả thông số kỹ thuật chi tiết"
+        DECIMAL(12,2) price "Giá niêm yết hiện tại (NOT NULL, > 0)"
+        INT stock_quantity "Số lượng tồn trong kho (NOT NULL, >= 0)"
+        VARCHAR(50) category "Danh mục: PHONE, LAPTOP, ACCESSORY (Index)"
+        VARCHAR(255) image_url "Đường dẫn hình ảnh sản phẩm"
+        BOOLEAN active "Trạng thái kinh doanh (1=Đang bán, 0=Ngừng bán)"
+        DATETIME created_at "Thời điểm tạo sản phẩm"
+        DATETIME updated_at "Thời điểm cập nhật"
+    }
+
+    ORDERS {
+        BIGINT id PK "Khóa chính tự tăng"
+        VARCHAR(50) order_number UK "Mã đơn hàng độc nhất (Index, VD: TN-20260830-001)"
+        BIGINT user_id FK "Người đặt mua (users.id, Index)"
+        DECIMAL(14,2) total_amount "Tổng giá trị đơn hàng (NOT NULL)"
+        VARCHAR(30) status "Trạng thái: PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED"
+        VARCHAR(255) shipping_address "Địa chỉ giao nhận thực tế"
+        VARCHAR(50) payment_method "Phương thức: COD, BANK_TRANSFER, VNPAY"
+        DATETIME created_at "Thời điểm đặt hàng (Index)"
+        DATETIME updated_at "Thời điểm cập nhật trạng thái"
+    }
+
+    ORDER_ITEMS {
+        BIGINT id PK "Khóa chính tự tăng"
+        BIGINT order_id FK "Mã đơn hàng liên kết (orders.id, Index)"
+        BIGINT product_id FK "Mã sản phẩm (products.id, Index)"
+        INT quantity "Số lượng mua (NOT NULL, > 0)"
+        DECIMAL(12,2) price_at_purchase "Giá sản phẩm tại thời điểm mua (Snapshot Price)"
+        DECIMAL(14,2) subtotal "Thành tiền = quantity * price_at_purchase"
+    }
